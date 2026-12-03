@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Header from './components/Header';
+import PageProgressBar from './components/PageProgressBar';
 import HomePage from './pages/HomePage';
 import { OngoingPage, CompletePage, BatchListPage, GenreDetailPage } from './pages/ListPages';
 import AnimeListPage from './pages/AnimeListPage';
@@ -14,6 +15,7 @@ import { BatchDetailPage, KusoBatchDetailPage } from './pages/BatchDetailPage';
 export default function App() {
   return (
     <BrowserRouter>
+      <PageProgressBar />
       <Header />
       <Routes>
         <Route path="/" element={<HomePage />} />
