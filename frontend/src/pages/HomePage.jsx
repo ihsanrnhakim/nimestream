@@ -6,21 +6,32 @@ export default function HomePage() {
   const [ongoing, setOngoing] = useState([]);
   const [completed, setCompleted] = useState([]);
   const [latestBatch, setLatestBatch] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingOngoing, setLoadingOngoing] = useState(true);
+  const [loadingCompleted, setLoadingCompleted] = useState(true);
 
   useEffect(() => {
-    Promise.allSettled([
-      fetch('/api/ongoing').then((r) => (r.ok ? r.json() : [])),
-      fetch('/api/completed').then((r) => (r.ok ? r.json() : [])),
-      fetch('/api/kusonime/latest?page=1').then((r) => (r.ok ? r.json() : { items: [] })),
-    ]).then(([onRes, compRes, kusoRes]) => {
-      if (onRes.status === 'fulfilled' && Array.isArray(onRes.value)) setOngoing(onRes.value);
-      if (compRes.status === 'fulfilled' && Array.isArray(compRes.value)) setCompleted(compRes.value);
-      if (kusoRes.status === 'fulfilled' && Array.isArray(kusoRes.value?.items)) {
-        setLatestBatch(kusoRes.value.items);
-      }
-      setLoading(false);
-    });
+    fetch('/api/ongoing')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (Array.isArray(data)) setOngoing(data);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingOngoing(false));
+
+    fetch('/api/completed')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (Array.isArray(data)) setCompleted(data);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingCompleted(false));
+
+    fetch('/api/kusonime/latest?page=1')
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((data) => {
+        if (Array.isArray(data?.items)) setLatestBatch(data.items);
+      })
+      .catch(() => {});
   }, []);
 
   return (
@@ -37,23 +48,29 @@ export default function HomePage() {
 
       <ResumeWatchingBlock />
 
-      {loading ? (
-        <div className="section-wrapper" style={{ textAlign: 'center', padding: '3rem 1rem' }}>
-          <p style={{ color: 'var(--text-muted)', fontWeight: 700 }}>Memuat daftar anime...</p>
+      {loadingOngoing && ongoing.length === 0 ? (
+        <div className="section-wrapper" style={{ textAlign: 'center', padding: '2rem 1rem' }}>
+          <p style={{ color: 'var(--text-muted)', fontWeight: 700 }}>Memuat Anime On-Going...</p>
         </div>
       ) : (
-        <>
-          <AnimeGrid title="Anime On-Going Terbaru" items={ongoing} moreLink="/ongoing-anime" />
-          <AnimeGrid title="Anime Completed Terbaru" items={completed} moreLink="/complete-anime" />
-          {latestBatch.length > 0 && (
-            <AnimeGrid
-              title="Anime Batch Terbaru"
-              items={latestBatch}
-              isBatch={true}
-              moreLink="/batch-list"
-            />
-          )}
-        </>
+        <AnimeGrid title="Anime On-Going Terbaru" items={ongoing} moreLink="/ongoing-anime" />
+      )}
+
+      {loadingCompleted && completed.length === 0 ? (
+        <div className="section-wrapper" style={{ textAlign: 'center', padding: '1.5rem 1rem' }}>
+          <p style={{ color: 'var(--text-muted)', fontWeight: 700 }}>Memuat Anime Completed...</p>
+        </div>
+      ) : (
+        <AnimeGrid title="Anime Completed Terbaru" items={completed} moreLink="/complete-anime" />
+      )}
+
+      {latestBatch.length > 0 && (
+        <AnimeGrid
+          title="Anime Batch Terbaru"
+          items={latestBatch}
+          isBatch={true}
+          moreLink="/batch-list"
+        />
       )}
     </main>
   );

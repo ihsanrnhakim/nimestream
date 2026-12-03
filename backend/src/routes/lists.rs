@@ -24,6 +24,7 @@ use regex::Regex;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 const ONE_HOUR_MS: u128 = 60 * 60 * 1000;
@@ -148,16 +149,22 @@ pub async fn ongoing(State(state): State<AppState>) -> Response {
 
     let active_keys = state.config.active_source_keys();
     let otaku_fut = fetch_html(&state.client, &state.config.otakudesu_url, "/");
-    let oplo_fut = get_latest_oploverz(&state.client, &state.config);
-    let alqa_fut = get_latest_alqanime(&state.client, &state.config);
-    let dyn_futs = join_all(
-        active_keys
-            .iter()
-            .map(|&k| get_latest_from_source(&state.client, &state.config, k)),
-    );
+    let enrich_fut = tokio::time::timeout(Duration::from_secs(5), async {
+        let oplo_fut = get_latest_oploverz(&state.client, &state.config);
+        let alqa_fut = get_latest_alqanime(&state.client, &state.config);
+        let dyn_futs = join_all(
+            active_keys
+                .iter()
+                .map(|&k| get_latest_from_source(&state.client, &state.config, k)),
+        );
+        tokio::join!(oplo_fut, alqa_fut, dyn_futs)
+    });
 
-    let (otaku_res, oplo_data, alqa_data, dyn_results) =
-        tokio::join!(otaku_fut, oplo_fut, alqa_fut, dyn_futs);
+    let (otaku_res, enrich_res) = tokio::join!(otaku_fut, enrich_fut);
+    let (oplo_data, alqa_data, dyn_results) = match enrich_res {
+        Ok(v) => v,
+        Err(_) => (Vec::new(), Vec::new(), Vec::new()),
+    };
 
     let otaku_data = match otaku_res {
         Ok(html) => parse_home_list(&html, "ongoing"),
@@ -471,22 +478,37 @@ query ($start: Int, $end: Int) {
     (StatusCode::OK, headers, Json(results)).into_response()
 }
 
+fn re_sub() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"(?i)subtitle indonesia|sub indo").unwrap())
+}
+
+fn re_sea_all() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"(?i)season\s*\d+|s\d+").unwrap())
+}
+
+fn re_non_alnum_space() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"[^a-z0-9\s]").unwrap())
+}
+
 fn get_season_num(title: &str) -> i32 {
+    static RE_ORD: OnceLock<Regex> = OnceLock::new();
+    static RE_SEA: OnceLock<Regex> = OnceLock::new();
+    static RE_S: OnceLock<Regex> = OnceLock::new();
     let t = title.to_lowercase();
-    let re_ord = Regex::new(r"(\d+)(?:st|nd|rd|th)\s+season").unwrap();
-    if let Some(c) = re_ord.captures(&t) {
+    if let Some(c) = RE_ORD.get_or_init(|| Regex::new(r"(\d+)(?:st|nd|rd|th)\s+season").unwrap()).captures(&t) {
         if let Ok(n) = c[1].parse() {
             return n;
         }
     }
-    let re_sea = Regex::new(r"season\s+(\d+)").unwrap();
-    if let Some(c) = re_sea.captures(&t) {
+    if let Some(c) = RE_SEA.get_or_init(|| Regex::new(r"season\s+(\d+)").unwrap()).captures(&t) {
         if let Ok(n) = c[1].parse() {
             return n;
         }
     }
-    let re_s = Regex::new(r"\bs(\d+)\b").unwrap();
-    if let Some(c) = re_s.captures(&t) {
+    if let Some(c) = RE_S.get_or_init(|| Regex::new(r"\bs(\d+)\b").unwrap()).captures(&t) {
         if let Ok(n) = c[1].parse() {
             return n;
         }
@@ -495,13 +517,11 @@ fn get_season_num(title: &str) -> i32 {
 }
 
 fn clean_search_title(t: &str) -> String {
+    static RE_NON: OnceLock<Regex> = OnceLock::new();
     let main_part = t.split([':', '(']).next().unwrap_or(t).to_lowercase();
-    let re_sub = Regex::new(r"(?i)subtitle indonesia|sub indo").unwrap();
-    let re_sea = Regex::new(r"(?i)season\s*\d+|s\d+").unwrap();
-    let re_non = Regex::new(r"[^a-z0-9]").unwrap();
-    let s = re_sub.replace_all(&main_part, "");
-    let s = re_sea.replace_all(&s, "");
-    re_non.replace_all(&s, "").trim().to_string()
+    let s = re_sub().replace_all(&main_part, "");
+    let s = re_sea_all().replace_all(&s, "");
+    RE_NON.get_or_init(|| Regex::new(r"[^a-z0-9]").unwrap()).replace_all(&s, "").trim().to_string()
 }
 
 fn is_search_match(t1: &str, t2: &str) -> bool {
@@ -633,29 +653,29 @@ pub async fn search(Query(q): Query<SearchQuery>, State(state): State<AppState>)
     Json(final_merged).into_response()
 }
 
-fn is_animelist_similar(t1: &str, t2: &str) -> bool {
-    let re_sub = Regex::new(r"(?i)subtitle indonesia|sub indo").unwrap();
-    let re_sea = Regex::new(r"(?i)season \d+|s\d+").unwrap();
-    let re_non = Regex::new(r"[^a-z0-9\s]").unwrap();
+struct PreCleaned {
+    words: Vec<String>,
+    season: i32,
+}
 
-    let clean = |t: &str| -> Vec<String> {
-        let s = t.to_lowercase();
-        let s = re_sub.replace_all(&s, "");
-        let s = re_sea.replace_all(&s, "");
-        let s = re_non.replace_all(&s, "");
-        s.split_whitespace().map(String::from).collect()
-    };
+fn preclean_title(t: &str) -> PreCleaned {
+    let s = t.to_lowercase();
+    let s = re_sub().replace_all(&s, "");
+    let s = re_sea_all().replace_all(&s, "");
+    let s = re_non_alnum_space().replace_all(&s, "");
+    let words: Vec<String> = s.split_whitespace().map(String::from).collect();
+    PreCleaned {
+        words,
+        season: get_season_num(t),
+    }
+}
 
-    let w1 = clean(t1);
-    let w2 = clean(t2);
-    if w1.is_empty() || w2.is_empty() {
+fn is_precleaned_similar(a: &PreCleaned, b: &PreCleaned) -> bool {
+    if a.words.is_empty() || b.words.is_empty() || a.season != b.season {
         return false;
     }
-    if get_season_num(t1) != get_season_num(t2) {
-        return false;
-    }
-    let inter = w1.iter().filter(|w| w2.contains(w)).count();
-    let min_len = w1.len().min(w2.len());
+    let inter = a.words.iter().filter(|w| b.words.contains(w)).count();
+    let min_len = a.words.len().min(b.words.len());
     (inter as f64 / min_len as f64) >= 0.7
 }
 
@@ -672,25 +692,36 @@ pub async fn animelist(State(state): State<AppState>) -> Response {
     let mut merged = parse_anime_list(&otaku_html);
 
     let active_keys = state.config.active_source_keys();
-    let kuso_fut = get_kusonime_anime_list(&state.client, &state.config, &state.cache);
-    let dyn_futs = join_all(
-        active_keys
-            .iter()
-            .map(|&k| get_anime_list_from_source(&state.client, &state.config, k)),
-    );
-    let (kuso_list, dyn_lists) = tokio::join!(kuso_fut, dyn_futs);
+    let (kuso_list, dyn_lists) = match tokio::time::timeout(Duration::from_secs(6), async {
+        let kuso_fut = get_kusonime_anime_list(&state.client, &state.config, &state.cache);
+        let dyn_futs = join_all(
+            active_keys
+                .iter()
+                .map(|&k| get_anime_list_from_source(&state.client, &state.config, k)),
+        );
+        tokio::join!(kuso_fut, dyn_futs)
+    })
+    .await
+    {
+        Ok(v) => v,
+        Err(_) => (HashMap::new(), Vec::new()),
+    };
 
-    let mut added_titles: Vec<String> = merged
+    let mut added: Vec<PreCleaned> = merged
         .values()
-        .flat_map(|v| v.iter().filter_map(|i| i.get("title").and_then(|t| t.as_str()).map(String::from)))
+        .flat_map(|v| {
+            v.iter()
+                .filter_map(|i| i.get("title").and_then(|t| t.as_str()).map(preclean_title))
+        })
         .collect();
 
     for (letter, items) in kuso_list {
         let entry = merged.entry(letter).or_default();
         for item in items {
             let t = item.get("title").and_then(|v| v.as_str()).unwrap_or("");
-            if !added_titles.iter().any(|a| is_animelist_similar(a, t)) {
-                added_titles.push(t.to_string());
+            let pc = preclean_title(t);
+            if !added.iter().any(|a| is_precleaned_similar(a, &pc)) {
+                added.push(pc);
                 entry.push(item);
             }
         }
@@ -701,8 +732,9 @@ pub async fn animelist(State(state): State<AppState>) -> Response {
             let entry = merged.entry(letter.to_uppercase()).or_default();
             for item in items {
                 let t = item.get("title").and_then(|v| v.as_str()).unwrap_or("");
-                if !added_titles.iter().any(|a| is_animelist_similar(a, t)) {
-                    added_titles.push(t.to_string());
+                let pc = preclean_title(t);
+                if !added.iter().any(|a| is_precleaned_similar(a, &pc)) {
+                    added.push(pc);
                     entry.push(item);
                 }
             }

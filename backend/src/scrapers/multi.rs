@@ -16,9 +16,17 @@ use tokio::process::Command;
 
 async fn fetch_html_with_curl(url: &str) -> Option<String> {
     let output = tokio::time::timeout(
-        Duration::from_secs(8),
+        Duration::from_secs(5),
         Command::new("curl")
-            .args(["-H", &format!("User-Agent: {}", USER_AGENT), "-s", "-L", url])
+            .args([
+                "-H",
+                &format!("User-Agent: {}", USER_AGENT),
+                "-s",
+                "-L",
+                "-m",
+                "4",
+                url,
+            ])
             .output(),
     )
     .await
@@ -45,7 +53,7 @@ async fn fetch_html(client: &Client, config: &AppConfig, source_key: &str, url: 
         .header("User-Agent", USER_AGENT)
         .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8")
         .header("Accept-Language", "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7")
-        .timeout(Duration::from_secs(6))
+        .timeout(Duration::from_secs(3))
         .send()
         .await;
 
