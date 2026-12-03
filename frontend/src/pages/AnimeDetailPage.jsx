@@ -4,16 +4,19 @@ import BookmarkButton from '../components/BookmarkButton';
 import SynopsisBox from '../components/SynopsisBox';
 import KusonimeBatchLink from '../components/KusonimeBatchLink';
 import EpisodeBox from '../components/EpisodeBox';
+import AnimeGrid from '../components/AnimeGrid';
 
 export default function AnimeDetailPage() {
   const { slug } = useParams();
   const [anime, setAnime] = useState(null);
+  const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     setLoading(true);
     setNotFound(false);
+    setRecommendations([]);
     fetch(`/api/anime/${slug}`)
       .then((r) => {
         if (r.status === 404) {
@@ -26,6 +29,35 @@ export default function AnimeDetailPage() {
         if (!data) setNotFound(true);
         setAnime(data);
         setLoading(false);
+        if (data?.recommendations?.length > 0) {
+          setRecommendations(data.recommendations);
+        } else if (data?.title) {
+          fetch('/api/ongoing')
+            .then((r) => (r.ok ? r.json() : []))
+            .then((pool) => {
+              if (!Array.isArray(pool)) return;
+              const targetWords = data.title
+                .toLowerCase()
+                .replace(/[^a-z0-9\s]/g, '')
+                .split(' ')
+                .filter((w) => w.length > 3);
+              const scored = pool
+                .filter((it) => it.slug !== slug)
+                .map((it) => {
+                  const words = (it.title || '')
+                    .toLowerCase()
+                    .replace(/[^a-z0-9\s]/g, '')
+                    .split(' ')
+                    .filter((w) => w.length > 3);
+                  const common = targetWords.filter((w) => words.includes(w)).length;
+                  return { ...it, _score: common * 3 };
+                })
+                .sort((a, b) => b._score - a._score)
+                .slice(0, 6);
+              setRecommendations(scored);
+            })
+            .catch(() => {});
+        }
       })
       .catch(() => {
         setNotFound(true);
@@ -134,6 +166,12 @@ export default function AnimeDetailPage() {
               <EpisodeBox episodes={anime.episodes} animeTitle={anime.title} />
             )}
           </div>
+
+          {recommendations.length > 0 && (
+            <div style={{ marginTop: '1.5rem' }}>
+              <AnimeGrid title="Rekomendasi Anime Serupa" items={recommendations} />
+            </div>
+          )}
         </div>
       </div>
     </main>
