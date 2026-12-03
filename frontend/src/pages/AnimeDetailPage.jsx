@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import BookmarkButton from '../components/BookmarkButton';
 import SynopsisBox from '../components/SynopsisBox';
 import KusonimeBatchLink from '../components/KusonimeBatchLink';
+import EpisodeBox from '../components/EpisodeBox';
 
 export default function AnimeDetailPage() {
   const { slug } = useParams();
@@ -56,77 +57,85 @@ export default function AnimeDetailPage() {
   }
 
   return (
-    <main>
-      <div className="section-wrapper">
-        <div className="anime-detail-header">
-          <div className="detail-poster">
-            <img
-              src={anime.thumb ? `/api/img?url=${encodeURIComponent(anime.thumb)}` : '/placeholder.svg'}
-              alt={anime.title}
-            />
-          </div>
+    <main style={{ position: 'relative' }}>
+      {anime.thumb && (
+        <div
+          className="detail-backdrop-bg"
+          style={{
+            backgroundImage: `url(/api/img?url=${encodeURIComponent(anime.thumb)})`,
+          }}
+        />
+      )}
 
-          <div className="detail-info">
-            <h1 className="detail-title">{anime.title}</h1>
+      <div className="detail-container" style={{ position: 'relative', zIndex: 1 }}>
+        <div className="detail-sidebar">
+          <img
+            src={anime.thumb ? `/api/img?url=${encodeURIComponent(anime.thumb)}` : '/placeholder.svg'}
+            alt={anime.title}
+            className="detail-thumb"
+          />
 
-            <div style={{ margin: '0.75rem 0 1rem' }}>
-              <BookmarkButton anime={{ ...anime, slug }} />
-            </div>
-
-            {anime.genres && anime.genres.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '1rem' }}>
-                {anime.genres.map((g, i) => (
-                  <Link
-                    key={i}
-                    to={`/genres/${g.toLowerCase().replace(/\s+/g, '-')}`}
-                    className="btn-mirror"
-                    style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
-                  >
-                    {g}
-                  </Link>
-                ))}
+          <div className="info-box">
+            {Object.entries(anime.info || {}).map(([key, value]) => (
+              <div key={key} className="info-item">
+                <span className="info-label" style={{ textTransform: 'capitalize' }}>
+                  {key}
+                </span>
+                <span className="info-value">{value}</span>
               </div>
-            )}
-
-            <div className="info-grid">
-              {Object.entries(anime.info || {}).map(([k, v]) => (
-                <div key={k} className="info-item">
-                  <span className="info-label" style={{ textTransform: 'capitalize' }}>
-                    {k}:
-                  </span>{' '}
-                  <span className="info-value">{v}</span>
-                </div>
-              ))}
-            </div>
-
-            {anime.sinopsis && <SynopsisBox htmlContent={anime.sinopsis} />}
-
-            {anime.batchSlug && (
-              <div style={{ marginTop: '1rem' }}>
-                <Link to={`/batch/${anime.batchSlug}`} className="btn-download">
-                  📦 Download Batch (Otakudesu)
-                </Link>
-              </div>
-            )}
+            ))}
           </div>
         </div>
 
-        <KusonimeBatchLink animeTitle={anime.title} />
+        <div className="detail-main">
+          <h1 className="section-title" style={{ fontSize: '1.6rem', marginBottom: '0.75rem' }}>
+            {anime.title}
+          </h1>
 
-        <div className="episode-list-box" style={{ marginTop: '2rem' }}>
-          <h2 className="section-title">Daftar Episode ({(anime.episodes || []).length})</h2>
-          {(anime.episodes || []).length === 0 ? (
-            <p style={{ color: 'var(--text-muted)' }}>Belum ada episode tersedia.</p>
-          ) : (
-            <div className="episode-list">
-              {anime.episodes.map((ep, idx) => (
-                <Link key={ep.slug || idx} to={`/episode/${ep.slug}`} className="episode-item">
-                  <span className="ep-title">{ep.title}</span>
-                  {ep.date && <span className="ep-date">{ep.date}</span>}
+          {anime.genres && anime.genres.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '1.25rem' }}>
+              {anime.genres.map((g, i) => (
+                <Link
+                  key={i}
+                  to={`/genres/${g.toLowerCase().replace(/\s+/g, '-')}`}
+                  className="btn-mirror"
+                  style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
+                >
+                  {g}
                 </Link>
               ))}
             </div>
           )}
+
+          {anime.sinopsis && (
+            <div style={{ marginBottom: '1.5rem' }}>
+              <h2 className="section-title">Sinopsis</h2>
+              <SynopsisBox htmlContent={anime.sinopsis} />
+            </div>
+          )}
+
+          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '2rem', alignItems: 'center' }}>
+            <BookmarkButton anime={{ ...anime, slug }} />
+
+            {anime.batchSlug && (
+              <Link to={`/batch/${anime.batchSlug}`} className="btn-candy" style={{ display: 'inline-flex' }}>
+                📦 Download Batch Full Episode
+              </Link>
+            )}
+          </div>
+
+          <KusonimeBatchLink animeTitle={anime.title} />
+
+          <div style={{ marginBottom: '2.5rem' }}>
+            <h2 className="section-title">Daftar Episode</h2>
+            {(anime.episodes || []).length === 0 ? (
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                Belum ada episode yang dirilis.
+              </p>
+            ) : (
+              <EpisodeBox episodes={anime.episodes} animeTitle={anime.title} />
+            )}
+          </div>
         </div>
       </div>
     </main>
