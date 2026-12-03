@@ -37,7 +37,10 @@ export default function JadwalPage() {
       <div className="section-wrapper">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
           <h1 className="section-title" style={{ margin: 0 }}>Jadwal Rilis Anime</h1>
-          <sakuga-tabs ref={tabsRef} items='["Waktu Tayang (WIB)", "Rilis Sub Indo"]'></sakuga-tabs>
+          <sakuga-tabs ref={tabsRef} label="Jadwal">
+            <option value="anilist">Waktu Tayang (WIB)</option>
+            <option value="otakudesu">Rilis Sub Indo</option>
+          </sakuga-tabs>
         </div>
 
         {loading ? (

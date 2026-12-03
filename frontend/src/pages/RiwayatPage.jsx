@@ -47,7 +47,10 @@ export default function RiwayatPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
           <h1 className="section-title" style={{ margin: 0 }}>Riwayat &amp; Watchlist</h1>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <sakuga-tabs ref={tabsRef} items='["Riwayat Nonton", "Watchlist"]'></sakuga-tabs>
+            <sakuga-tabs ref={tabsRef} label="Riwayat">
+              <option value="history">Riwayat Nonton</option>
+              <option value="watchlist">Watchlist</option>
+            </sakuga-tabs>
             {tab === 'history' && history.length > 0 && (
               <sakuga-button variant="secondary" onClick={clearHistory}>
                 Hapus Riwayat
