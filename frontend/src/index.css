@@ -1474,14 +1474,3 @@ sakuga-button[variant="secondary"] {
   --sk-card: #19123b;
   --sk-ink: #ffffff;
 }
-
-
-sakuga-progress {
-  --sk-card: #19123b;
-  --sk-ink: #ffffff;
-  --sk-pri: #ff007f;
-  --sk-acc: #00f0ff;
-  --sk-track: #19123b;
-  --sk-tick: #ffee00;
-  --sk-progress-width: min(460px, 92vw);
-}
