@@ -1441,10 +1441,36 @@ footer span {
   --sk-alt-line: #000000;
 }
 
-sakuga-input {
+sakuga-input,
+sakuga-button,
+sakuga-tabs,
+sakuga-toast {
   --sk-card: #19123b;
   --sk-ink: #ffffff;
   --sk-dim: #9c8fb9;
   --sk-acc: #00f0ff;
   --sk-pri: #ff007f;
+  --sk-pri-ink: #ffffff;
+  --sk-on-pri: #ffffff;
+  --sk-btn-line: #000000;
+  --sk-alt-line: #000000;
+  --sk-btn-sh: 3px 3px 0px #000000;
+  --sk-alt-sh: 2px 2px 0px #000000;
+}
+
+sakuga-button:not([variant="secondary"]) {
+  --sk-card: #ff007f;
+  --sk-ink: #ffffff;
+}
+
+sakuga-button {
+  --sk-card: #ff007f;
+  --sk-ink: #ffffff;
+  --sk-pri-ink: #ffffff;
+  --sk-on-pri: #ffffff;
+}
+
+sakuga-button[variant="secondary"] {
+  --sk-card: #19123b;
+  --sk-ink: #ffffff;
 }

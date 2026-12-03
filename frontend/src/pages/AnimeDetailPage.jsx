@@ -78,9 +78,7 @@ export default function AnimeDetailPage() {
           <div className="info-box">
             {Object.entries(anime.info || {}).map(([key, value]) => (
               <div key={key} className="info-item">
-                <span className="info-label" style={{ textTransform: 'capitalize' }}>
-                  {key}
-                </span>
+                <span className="info-label">{key}</span>
                 <span className="info-value">{value}</span>
               </div>
             ))}
@@ -88,7 +86,7 @@ export default function AnimeDetailPage() {
         </div>
 
         <div className="detail-main">
-          <h1 className="section-title" style={{ fontSize: '1.6rem', marginBottom: '0.75rem' }}>
+          <h1 className="detail-title" style={{ marginBottom: '1rem' }}>
             {anime.title}
           </h1>
 
