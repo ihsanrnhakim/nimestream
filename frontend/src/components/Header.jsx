@@ -75,6 +75,15 @@ export default function Header() {
               {label}
             </Link>
           ))}
+          <a
+            href="https://kuroyomi.my.id"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="nav-link"
+            style={{ color: 'var(--color-turquoise)' }}
+          >
+            Baca Komik ↗
+          </a>
         </nav>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }} className="search-desktop">
@@ -133,6 +142,16 @@ export default function Header() {
                 {label}
               </Link>
             ))}
+            <a
+              href="https://kuroyomi.my.id"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mobile-nav-link"
+              style={{ color: 'var(--color-turquoise)' }}
+              onClick={handleNavClick}
+            >
+              📖 Baca Komik / Manga / Manhwa ↗
+            </a>
           </nav>
         </div>
       )}

@@ -65,6 +65,13 @@ export default function HomePage() {
           Temukan koleksi anime favoritmu mulai dari yang sedang tayang (ongoing) hingga yang sudah
           tamat lengkap secara gratis dengan kualitas terbaik.
         </p>
+        <div style={{ marginTop: '1.1rem' }}>
+          <sakuga-button
+            onClick={() => window.open('https://kuroyomi.my.id', '_blank', 'noopener,noreferrer')}
+          >
+            📖 Baca Komik, Manga, Manhwa &amp; Manhua di Kuroyomi ↗
+          </sakuga-button>
+        </div>
       </div>
 
       <ResumeWatchingBlock />
