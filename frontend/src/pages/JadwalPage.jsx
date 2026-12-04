@@ -74,7 +74,7 @@ export default function JadwalPage() {
                             {item.title}
                           </div>
                           <div style={{ fontSize: '0.75rem', color: 'var(--color-yellow)', marginTop: '0.2rem' }}>
-                            🕒 {item.time} WIB {item.episodes ? `• Ep ${item.episodes}` : ''}
+                            {item.time} WIB {item.episodes ? `• Ep ${item.episodes}` : ''}
                           </div>
                         </div>
                       </Link>

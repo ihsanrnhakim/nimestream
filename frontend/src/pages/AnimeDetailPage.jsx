@@ -149,7 +149,7 @@ export default function AnimeDetailPage() {
 
             {anime.batchSlug && (
               <Link to={`/batch/${anime.batchSlug}`} className="btn-candy" style={{ display: 'inline-flex' }}>
-                📦 Download Batch Full Episode
+                Download Batch Full Episode
               </Link>
             )}
           </div>

@@ -150,7 +150,7 @@ export default function Header() {
               style={{ color: 'var(--color-turquoise)' }}
               onClick={handleNavClick}
             >
-              📖 Baca Komik / Manga / Manhwa ↗
+              Baca Komik / Manga / Manhwa ↗
             </a>
           </nav>
         </div>

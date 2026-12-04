@@ -69,7 +69,7 @@ export default function KusonimeBatchLink({ animeTitle }) {
 
   return (
     <div className="download-box" style={{ marginTop: '1.5rem' }}>
-      <h3 className="section-title">📦 Download Batch (Kusonime)</h3>
+      <h3 className="section-title">Download Batch (Kusonime)</h3>
       {batchDetails.downloads.map((group, idx) => (
         <div key={idx} style={{ marginBottom: '1rem' }}>
           <h4 style={{ fontSize: '0.9rem', color: 'var(--color-turquoise)', marginBottom: '0.5rem' }}>

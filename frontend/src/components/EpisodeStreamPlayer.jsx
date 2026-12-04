@@ -230,7 +230,7 @@ export default function EpisodeStreamPlayer({ episode, slug }) {
                   className="btn-download"
                   style={{ padding: '0.6rem 1.2rem', fontSize: '0.9rem', borderRadius: '8px' }}
                 >
-                  🚀 Tonton di Tab Baru (External Player)
+                  Tonton di Tab Baru (External Player)
                 </a>
               </div>
             ) : (
@@ -275,7 +275,7 @@ export default function EpisodeStreamPlayer({ episode, slug }) {
                 onClick={handleCopyLink}
                 style={{ fontSize: '0.75rem' }}
               >
-                {copied ? '✓ Tersalin' : '🔗 Salin Link'}
+                {copied ? 'Tersalin' : 'Salin Link'}
               </sakuga-button>
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(
@@ -302,7 +302,7 @@ export default function EpisodeStreamPlayer({ episode, slug }) {
                   className="btn-download"
                   style={{ fontSize: '0.75rem', padding: '0.35rem 0.65rem', borderRadius: '6px' }}
                 >
-                  🗗 Tab Baru
+                  Tab Baru
                 </a>
               )}
             </div>

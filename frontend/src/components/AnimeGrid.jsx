@@ -59,7 +59,7 @@ export default function AnimeGrid({ title, items, moreLink, isBatch, isPriorityS
                   decoding="async"
                 />
                 {isBatch ? (
-                  <div className="card-badge">📦 BATCH</div>
+                  <div className="card-badge">BATCH</div>
                 ) : (
                   item.ep && <div className="card-badge">{item.ep}</div>
                 )}

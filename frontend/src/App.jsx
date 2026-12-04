@@ -34,7 +34,7 @@ export default function App() {
       </Routes>
       <footer>
         <div className="support-section">
-          <p className="support-title">☕ Dukung Developer</p>
+          <p className="support-title">Dukung Developer</p>
           <div className="support-buttons">
             <a
               href="https://trakteer.id/ryuzure"
