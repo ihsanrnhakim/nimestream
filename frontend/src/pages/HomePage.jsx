@@ -2,6 +2,27 @@ import { useState, useEffect } from 'react';
 import AnimeGrid from '../components/AnimeGrid';
 import ResumeWatchingBlock from '../components/ResumeWatchingBlock';
 
+function SkeletonSection({ title }) {
+  return (
+    <div className="section-wrapper">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+        <h2 className="section-title" style={{ marginBottom: 0 }}>{title}</h2>
+      </div>
+      <div className="anime-grid">
+        {Array.from({ length: 12 }).map((_, i) => (
+          <div key={i} className="anime-card" aria-hidden="true">
+            <div className="card-img-wrapper" style={{ background: 'var(--bg-surface)' }} />
+            <div className="card-info">
+              <div style={{ height: '14px', width: '85%', background: 'var(--bg-surface)', borderRadius: '4px', marginBottom: '6px' }} />
+              <div style={{ height: '12px', width: '50%', background: 'var(--bg-surface)', borderRadius: '4px' }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function HomePage() {
   const [ongoing, setOngoing] = useState([]);
   const [completed, setCompleted] = useState([]);
@@ -49,17 +70,18 @@ export default function HomePage() {
       <ResumeWatchingBlock />
 
       {loadingOngoing && ongoing.length === 0 ? (
-        <div className="section-wrapper" style={{ textAlign: 'center', padding: '2rem 1rem' }}>
-          <p style={{ color: 'var(--text-muted)', fontWeight: 700 }}>Memuat Anime On-Going...</p>
-        </div>
+        <SkeletonSection title="Anime On-Going Terbaru" />
       ) : (
-        <AnimeGrid title="Anime On-Going Terbaru" items={ongoing} moreLink="/ongoing-anime" />
+        <AnimeGrid
+          title="Anime On-Going Terbaru"
+          items={ongoing}
+          moreLink="/ongoing-anime"
+          isPrioritySection={true}
+        />
       )}
 
       {loadingCompleted && completed.length === 0 ? (
-        <div className="section-wrapper" style={{ textAlign: 'center', padding: '1.5rem 1rem' }}>
-          <p style={{ color: 'var(--text-muted)', fontWeight: 700 }}>Memuat Anime Completed...</p>
-        </div>
+        <SkeletonSection title="Anime Completed Terbaru" />
       ) : (
         <AnimeGrid title="Anime Completed Terbaru" items={completed} moreLink="/complete-anime" />
       )}

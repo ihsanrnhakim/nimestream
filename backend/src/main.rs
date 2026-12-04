@@ -8,6 +8,10 @@ use crate::cache::FileCache;
 use crate::config::AppConfig;
 use crate::routes::AppState;
 use axum::{
+    extract::Request,
+    http::{header, HeaderValue},
+    middleware::{self, Next},
+    response::Response,
     routing::{get, post},
     Json, Router,
 };
@@ -83,6 +87,7 @@ async fn main() {
         .route("/api/img", get(routes::proxy::proxy_img))
         .route("/api/stream", post(routes::proxy::resolve_stream))
         .fallback_service(ServeDir::new(&frontend_dir).not_found_service(ServeFile::new(index_html)))
+        .layer(middleware::from_fn(static_cache_and_security_headers))
         .layer(CompressionLayer::new())
         .layer(cors)
         .layer(TraceLayer::new_for_http())
@@ -101,4 +106,38 @@ async fn main() {
 
 async fn health() -> Json<Value> {
     Json(json!({ "status": "ok", "engine": "rust-axum" }))
+}
+
+async fn static_cache_and_security_headers(req: Request, next: Next) -> Response {
+    let path = req.uri().path().to_string();
+    let mut res = next.run(req).await;
+    let headers = res.headers_mut();
+
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert(
+        header::X_FRAME_OPTIONS,
+        HeaderValue::from_static("SAMEORIGIN"),
+    );
+
+    if !headers.contains_key(header::CACHE_CONTROL) {
+        if path.starts_with("/assets/") {
+            headers.insert(
+                header::CACHE_CONTROL,
+                HeaderValue::from_static("public, max-age=31536000, immutable"),
+            );
+        } else if path.starts_with("/sakuga-vfx/")
+            || path.ends_with(".svg")
+            || path.ends_with(".png")
+        {
+            headers.insert(
+                header::CACHE_CONTROL,
+                HeaderValue::from_static("public, max-age=86400"),
+            );
+        }
+    }
+
+    res
 }

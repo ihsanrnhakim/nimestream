@@ -57,7 +57,7 @@ export default function App() {
         <p>
           NimeStream &copy; 2026. Made with <span>&hearts;</span> for Anime Lovers.
         </p>
-        <p style={{ fontSize: '0.75rem', marginTop: '0.25rem', opacity: 0.7 }}>
+        <p style={{ fontSize: '0.75rem', marginTop: '0.25rem', color: '#c4b8e3' }}>
           All data scraped from Internet. We do not store any files on our server.
         </p>
       </footer>

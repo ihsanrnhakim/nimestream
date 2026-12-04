@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-export default function AnimeGrid({ title, items, moreLink, isBatch }) {
+export default function AnimeGrid({ title, items, moreLink, isBatch, isPrioritySection = false }) {
   if (!items || items.length === 0) {
     return null;
   }
@@ -54,7 +54,9 @@ export default function AnimeGrid({ title, items, moreLink, isBatch }) {
                   src={item.thumb ? `/api/img?url=${encodeURIComponent(item.thumb)}` : '/placeholder.svg'}
                   alt={item.title}
                   className="card-img"
-                  loading="lazy"
+                  loading={isPrioritySection && idx < 4 ? 'eager' : 'lazy'}
+                  fetchPriority={isPrioritySection && idx === 0 ? 'high' : undefined}
+                  decoding="async"
                 />
                 {isBatch ? (
                   <div className="card-badge">📦 BATCH</div>
